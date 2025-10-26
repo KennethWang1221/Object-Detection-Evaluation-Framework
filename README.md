@@ -2,6 +2,10 @@
 
 This project provides a comprehensive evaluation framework for YOLOv10, YOLOv11, and YOLOv12 object detection models in their nano (n), small (s), and medium (m) variants. The framework supports both inference and evaluation on the COCO dataset using ONNX runtime.
 
+1. Developed a comprehensive evaluation framework for 9 YOLO variants (v10/11/12), enabling systematic performance assessment on COCO dataset with automated mAP and precision-recall metrics calculation
+2. Implemented ONNX runtime optimization for YOLO object detection models, streamlining inference across multiple architectures (nano/small/medium) while maintaining model accuracy and performance
+3. Orchestrated an end-to-end evaluation pipeline integrating multi-model inference, COCO-format conversion, and automated metric generation, enabling efficient batch processing of large-scale datasets
+
 ## Features
 
 - Support for 9 YOLO models:
