@@ -37,12 +37,22 @@ pip install numpy opencv-python onnxruntime pycocotools
 ```
 
 2. COCO validation dataset:
+   - The dataset will be automatically downloaded and set up when you run `./eval.sh`
+   - The script will download:
+     - COCO validation images (val2017.zip)
+     - COCO annotations (coco2017labels.zip)
+   - The dataset will be organized in `datasets/coco/` directory structure
+
+   **Manual setup (optional):**
+   If you prefer to download manually:
 ```bash
 # Download COCO validation images
 wget http://images.cocodataset.org/zips/val2017.zip
 
 # Download COCO annotations
 wget https://github.com/ultralytics/assets/releases/download/v0.0.0/coco2017labels.zip
+
+# The eval.sh script will handle the extraction and setup
 ```
 
 3. YOLO ONNX models:
@@ -82,6 +92,8 @@ Evaluate models on COCO validation set:
 ./eval.sh
 ```
 
+**Note:** On first run, the script will automatically download and set up the COCO validation dataset (~800MB) and annotations.
+
 The evaluation process consists of three steps:
 
 1. **Detection** (`eval_onnx.py`):
@@ -110,6 +122,13 @@ The evaluation process consists of three steps:
 ## Output Structure
 
 ```
+datasets/
+└── coco/
+    ├── images/
+    │   └── val2017/      # COCO validation images (auto-downloaded)
+    └── annotations/
+        └── instances_val2017.json  # COCO annotations (auto-downloaded)
+
 eval/
 ├── yolov10n_onnx_coco_res/
 │   ├── txt_res/          # Detection results in text format
@@ -134,8 +153,48 @@ The framework calculates the following metrics:
 - Average Recall (AR) for different numbers of detections
 - Per-category performance metrics
 
+## Reference Results
+
+### YOLOv10
+
+| **ONNX Model** | **AP IoU 0.5:0.95 area = All** | **AR IoU 0.5:0.95 area = All** |
+| --- | --- | --- |
+| 10m | 0.475 | 0.611 |
+| 10s | 0.425 | 0.562 |
+| 10n | 0.352 | 0.499 |
+
+Official accuracy comparison: [YOLOv10 Benchmark Results](https://docs.ultralytics.com/models/yolov10/#comparisons)
+
+### YOLOv11
+
+| **ONNX Model** | **AP IoU 0.5:0.95 area = All** | **AR IoU 0.5:0.95 area = All** |
+| --- | --- | --- |
+| 11m | 0.485 | 0.632 |
+| 11s | 0.434 | 0.585 |
+| 11n | 0.358 | 0.521 |
+
+Official accuracy comparison: [YOLOv11 Benchmark Results](https://docs.ultralytics.com/models/yolo11/#usage-examples)
+
+### YOLOv12
+
+| **ONNX Model** | **AP IoU 0.5:0.95 area = All** | **AR IoU 0.5:0.95 area = All** |
+| --- | --- | --- |
+| 12m | 0.492 | 0.633 |
+| 12s | 0.444 | 0.590 |
+| 12n | 0.371 | 0.527 |
+
+Official accuracy comparison: [YOLOv12 Benchmark Results](https://docs.ultralytics.com/models/yolo12/#supported-tasks-and-modes)
+
+**Note:**
+
+1. AP: Average Precision
+2. AR: Average Recall
+3. AP and AR maxDets both are 100
+
 ## Notes
 
+- The `eval.sh` script automatically downloads and sets up the COCO validation dataset on first run
+- The dataset is organized in `datasets/coco/images/val2017/` and `datasets/coco/annotations/` directories
 - The evaluation uses a confidence threshold of 0.001 and IoU threshold of 0.7 by default
 - Results are saved in both text and COCO JSON format for compatibility
 - Each model variant has its own output directory for organized result management

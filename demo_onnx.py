@@ -486,13 +486,13 @@ def main(**args):
 
 
 if  __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Quadra AI demo')
+    parser = argparse.ArgumentParser(description='AI demo')
     # Load file
     parser.add_argument("--model_file", type=str,default="yolo11s/yolo11s.onnx", \
                         help='path to NBG model')
-    parser.add_argument("--video_path", type=str, default="./demo.mp4", \
+    parser.add_argument("--video_path", type=str, default="./test.mp4", \
                         help='path to video')
-    parser.add_argument("--test_path", type=str, default="datasets/coco/images/val2017", \
+    parser.add_argument("--test_path", type=str, default="data", \
                         help='path to image folder')
 
     parser.add_argument("--conf_thres", type=float, default=0.25, \
@@ -504,7 +504,7 @@ if  __name__ == '__main__':
     parser.add_argument('--agnostic',  action='store_true', default=False,\
                         help='class-agnostic NMS, If True, the model is agnostic to the number of classes, and all classes will be considered as one.')
     # Dirs
-    parser.add_argument("--opts_dir", type=str, default="./res", \
+    parser.add_argument("--opts_dir", type=str, default="./yolo11s_onnx_coco_res", \
                         help='path of outputs files ')
     argspar = parser.parse_args()    
 

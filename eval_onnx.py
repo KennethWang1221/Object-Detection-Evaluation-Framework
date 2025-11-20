@@ -445,7 +445,7 @@ def main(**args):
 
 
 if  __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Quadra AI demo')
+    parser = argparse.ArgumentParser(description='Eval Yolo')
     # Load file
     parser.add_argument("--model_file", type=str,default="yolo11s/yolo11s.onnx", \
                         help='path to NBG model')
