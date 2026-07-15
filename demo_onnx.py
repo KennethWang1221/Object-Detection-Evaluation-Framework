@@ -373,27 +373,27 @@ def box_label(im, line_width, box, label='', color=(128, 128, 128), txt_color=(2
 
 
 def postprocess(args, output_con, im, im0s, conf_thres, iou_thres, agnostic, ori_file_name, image_results_path, txt_results_path):
-    no = 144
-    stride = [8, 16, 32]
-    nc = 80
-    reg_max = 16
+    no = 144  # 64 box channels (4 sides * 16 bins) + 80 class channels
+    stride = [8, 16, 32]  # three detection grids: 48x80, 24x40, 12x20 for 384x640 input
+    nc = 80  # COCO class count
+    reg_max = 16  # DFL bins per box side
     max_det=300
     file_name = os.path.splitext(os.path.basename(ori_file_name))[0]
     image_path = os.path.join(image_results_path, '{}.png'.format(file_name)) 
     txt_path = os.path.join(txt_results_path, '{}.txt'.format(file_name)) 
 
-    shape = output_con[0].shape  # BCHW 1,65,48,80
+    shape = output_con[0].shape  # BCHW: (1, 144, 48, 80) for yolov10s.onnx
     x_cat = np.concatenate([xi.reshape(shape[0], no, -1) for xi in output_con], axis=2)
     anchors, strides = (arr.T for arr in make_anchors(output_con, stride, 0.5))
     box, cls = np.split(x_cat, [reg_max * 4], axis=1)
-    box = box.reshape(1, reg_max*4, 5040)
+    box = box.reshape(1, reg_max*4, 5040)  # 5040 = 48*80 + 24*40 + 12*20 grid points
     cls = cls.reshape(1, nc, 5040)
     b, _, a = box.shape  # batch, channels, anchors
     box = box.reshape(b, 4, 16, a)
     box = box.transpose(0, 2, 1, 3)
     softmax_box = np.exp(box) / np.sum(np.exp(box), axis=1, keepdims=True)
-    conv_res = np.tensordot(softmax_box, dfl_weight.squeeze(), axes=([1], [0])).reshape(b, 4, a)
-    dbox = decode_bboxes(conv_res, np.expand_dims(anchors, 0)) * strides
+    conv_res = np.tensordot(softmax_box, dfl_weight.squeeze(), axes=([1], [0])).reshape(b, 4, a)  # DFL bins -> l/t/r/b distances
+    dbox = decode_bboxes(conv_res, np.expand_dims(anchors, 0)) * strides  # grid units -> input-image pixels
     cls_sigmoid = sigmoid(cls)
     preds = np.concatenate((dbox, cls_sigmoid), axis=1)
 
@@ -488,7 +488,7 @@ def main(**args):
 if  __name__ == '__main__':
     parser = argparse.ArgumentParser(description='AI demo')
     # Load file
-    parser.add_argument("--model_file", type=str,default="yolo11s/yolo11s.onnx", \
+    parser.add_argument("--model_file", type=str,default="yolov10s/yolov10s.onnx", \
                         help='path to NBG model')
     parser.add_argument("--video_path", type=str, default="./test.mp4", \
                         help='path to video')
