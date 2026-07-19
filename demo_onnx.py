@@ -56,12 +56,14 @@ def sigmoid(x):
     return 1 / (1 + np.exp(-x))
 
 def xywh2xyxy(x):
-    y = np.copy(x)
-    xy = x[..., :2]  # centers
-    wh = x[..., 2:] / 2  # half width-height
-    y[..., :2] = xy - wh  # top left xy
-    y[..., 2:] = xy + wh  # bottom right xy
-    return y
+    original_shape = x.shape
+    boxes = x.reshape(-1, 4)
+    y = np.copy(boxes)
+    xy = boxes[:, 0:2]  # center x, center y
+    wh = boxes[:, 2:4] / 2  # half width, half height
+    y[:, 0:2] = xy - wh  # top-left x1, y1
+    y[:, 2:4] = xy + wh  # bottom-right x2, y2
+    return y.reshape(original_shape)
 
 def xyxy2ltwh(x):
     """
@@ -73,10 +75,12 @@ def xyxy2ltwh(x):
     Returns:
         y (np.ndarray | torch.Tensor): The bounding box coordinates in the xyltwh format.
     """
-    y = np.copy(x)
-    y[..., 2] = x[..., 2] - x[..., 0]  # width
-    y[..., 3] = x[..., 3] - x[..., 1]  # height
-    return y
+    original_shape = x.shape
+    boxes = x.reshape(-1, 4)
+    y = np.copy(boxes)
+    y[:, 2] = boxes[:, 2] - boxes[:, 0]  # width
+    y[:, 3] = boxes[:, 3] - boxes[:, 1]  # height
+    return y.reshape(original_shape)
 
 def ltwh2xyxy(x):
     """
@@ -88,10 +92,12 @@ def ltwh2xyxy(x):
     Returns:
         (np.ndarray | torch.Tensor): The xyxy coordinates of the bounding boxes.
     """
-    y = np.copy(x)
-    y[..., 2] = x[..., 2] + x[..., 0]  # width
-    y[..., 3] = x[..., 3] + x[..., 1]  # height
-    return y
+    original_shape = x.shape
+    boxes = x.reshape(-1, 4)
+    y = np.copy(boxes)
+    y[:, 2] = boxes[:, 2] + boxes[:, 0]  # x2 = x1 + width
+    y[:, 3] = boxes[:, 3] + boxes[:, 1]  # y2 = y1 + height
+    return y.reshape(original_shape)
 
 def ltwh2xywh(x):
     """
@@ -103,10 +109,12 @@ def ltwh2xywh(x):
     Returns:
         y (np.ndarray | torch.Tensor): The bounding box coordinates in the xywh format.
     """
-    y = np.copy(x)
-    y[..., 0] = x[..., 0] + x[..., 2] / 2  # center x
-    y[..., 1] = x[..., 1] + x[..., 3] / 2  # center y
-    return y
+    original_shape = x.shape
+    boxes = x.reshape(-1, 4)
+    y = np.copy(boxes)
+    y[:, 0] = boxes[:, 0] + boxes[:, 2] / 2  # center x
+    y[:, 1] = boxes[:, 1] + boxes[:, 3] / 2  # center y
+    return y.reshape(original_shape)
 
 def nms(boxes, scores, iou_threshold):
     x1 = boxes[:, 0] 
@@ -171,7 +179,7 @@ def non_max_suppression(
         return output
     
     prediction = prediction.transpose(0,2,1)  # shape((1,84,6300) to shape(1,6300,84))
-    prediction[..., :4] = xywh2xyxy(prediction[..., :4])  # xywh to xyxy
+    prediction[:, :, :4] = xywh2xyxy(prediction[:, :, :4])  # xywh to xyxy
 
     output = [np.zeros((0, 6+nm))] * bs 
 
@@ -239,7 +247,7 @@ def letterbox(image, new_shape=(384, 640), auto=False, scale_fill=False, scaleup
     if shape[::-1] != new_unpad:  # resize
         img = cv2.resize(img, new_unpad, interpolation=cv2.INTER_LINEAR)
         if img.ndim == 2:
-            img = img[..., None]
+            img = img[:, :, None]
 
     top, bottom = int(round(dh - 0.1)) if center else 0, int(round(dh + 0.1))
     left, right = int(round(dw - 0.1)) if center else 0, int(round(dw + 0.1))
@@ -296,8 +304,8 @@ def clip_boxes(boxes, shape):
     Returns:
         (torch.Tensor | numpy.ndarray): The clipped boxes.
     """
-    boxes[..., [0, 2]] = boxes[..., [0, 2]].clip(0, shape[1])  # x1, x2
-    boxes[..., [1, 3]] = boxes[..., [1, 3]].clip(0, shape[0])  # y1, y2
+    boxes[:, [0, 2]] = boxes[:, [0, 2]].clip(0, shape[1])  # x1, x2
+    boxes[:, [1, 3]] = boxes[:, [1, 3]].clip(0, shape[0])  # y1, y2
     return boxes
 
 def scale_boxes(img1_shape, boxes, img0_shape, ratio_pad=None, padding=True, xywh=False):
@@ -329,22 +337,24 @@ def scale_boxes(img1_shape, boxes, img0_shape, ratio_pad=None, padding=True, xyw
         pad = ratio_pad[1]
 
     if padding:
-        boxes[..., 0] -= pad[0]  # x padding
-        boxes[..., 1] -= pad[1]  # y padding
+        boxes[:, 0] -= pad[0]  # x1 padding
+        boxes[:, 1] -= pad[1]  # y1 padding
         if not xywh:
-            boxes[..., 2] -= pad[0]  # x padding
-            boxes[..., 3] -= pad[1]  # y padding
-    boxes[..., :4] /= gain
+            boxes[:, 2] -= pad[0]  # x2 padding
+            boxes[:, 3] -= pad[1]  # y2 padding
+    boxes[:, :4] /= gain
     return clip_boxes(boxes, img0_shape)
 
 def xyxy2xywh(x):
     # Convert nx4 boxes from [x1, y1, x2, y2] to [x, y, w, h] where xy1=top-left, xy2=bottom-right
-    y = np.copy(x)
-    y[..., 0] = (x[..., 0] + x[..., 2]) / 2  # x center
-    y[..., 1] = (x[..., 1] + x[..., 3]) / 2  # y center
-    y[..., 2] = x[..., 2] - x[..., 0]  # width
-    y[..., 3] = x[..., 3] - x[..., 1]  # height
-    return y
+    original_shape = x.shape
+    boxes = x.reshape(-1, 4)
+    y = np.copy(boxes)
+    y[:, 0] = (boxes[:, 0] + boxes[:, 2]) / 2  # x center
+    y[:, 1] = (boxes[:, 1] + boxes[:, 3]) / 2  # y center
+    y[:, 2] = boxes[:, 2] - boxes[:, 0]  # width
+    y[:, 3] = boxes[:, 3] - boxes[:, 1]  # height
+    return y.reshape(original_shape)
 
 def box_label(im, line_width, box, label='', color=(128, 128, 128), txt_color=(255, 255, 255)):
     
@@ -392,14 +402,15 @@ def postprocess(args, output_con, im, im0s, conf_thres, iou_thres, agnostic, ori
     box = box.reshape(b, 4, 16, a)
     box = box.transpose(0, 2, 1, 3)
     softmax_box = np.exp(box) / np.sum(np.exp(box), axis=1, keepdims=True)
-    conv_res = np.tensordot(softmax_box, dfl_weight.squeeze(), axes=([1], [0])).reshape(b, 4, a)  # DFL bins -> l/t/r/b distances
+    bin_probs = softmax_box.transpose(0, 2, 3, 1)  # (B, 4, anchors, 16 bins)
+    conv_res = bin_probs @ dfl_weight.squeeze()  # DFL bins -> l/t/r/b distances
     dbox = decode_bboxes(conv_res, np.expand_dims(anchors, 0)) * strides  # grid units -> input-image pixels
     cls_sigmoid = sigmoid(cls)
     preds = np.concatenate((dbox, cls_sigmoid), axis=1)
 
     preds = non_max_suppression(preds, conf_thres, iou_thres, agnostic)
     for i, det in enumerate(preds):
-        im0 = im0s.copy()
+        im0 = im0s.copy() 
         gn = np.array([im0.shape[1], im0.shape[0], im0.shape[1], im0.shape[0]])
         if len(det):
             # Rescale boxes from img_size to im0 size
@@ -504,7 +515,7 @@ if  __name__ == '__main__':
     parser.add_argument('--agnostic',  action='store_true', default=False,\
                         help='class-agnostic NMS, If True, the model is agnostic to the number of classes, and all classes will be considered as one.')
     # Dirs
-    parser.add_argument("--opts_dir", type=str, default="./yolo11s_onnx_coco_res", \
+    parser.add_argument("--opts_dir", type=str, default="./yolov10s_onnx_coco_res", \
                         help='path of outputs files ')
     argspar = parser.parse_args()    
 
